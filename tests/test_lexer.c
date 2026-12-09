@@ -22,19 +22,19 @@ static bool run_lexer_on_text(const char *path, const char *content, TokenList *
     fclose(fp);
 
     SourceFile src;
-    source_file_init(&src);
+    memset(&src, 0, sizeof(src));
     error_init(err);
 
-    bool read_ok = source_file_read(&src, path, err);
+    bool read_ok = source_load(path, &src, err);
     remove(path);
 
     if (!read_ok) {
-        source_file_free(&src);
+        source_free(&src);
         return false;
     }
 
     bool lex_ok = lexer_tokenize(&src, tokens, err);
-    source_file_free(&src);
+    source_free(&src);
     return lex_ok;
 }
 
@@ -131,11 +131,11 @@ static void test_unterminated_and_invalid_escape_string(void) {
     Error err;
 
     assert(!run_lexer_on_text("tests/_tmp_unterm.ml", "let s = \"unterminated", &tokens, &err));
-    assert(err.code == ERR_LEXICAL);
+    assert(err.category == ERR_LEXICAL);
     assert(err.line == 1);
 
     assert(!run_lexer_on_text("tests/_tmp_badesc.ml", "let s = \"bad\\qesc\";", &tokens, &err));
-    assert(err.code == ERR_LEXICAL);
+    assert(err.category == ERR_LEXICAL);
     assert(err.line == 1);
 }
 
@@ -144,12 +144,12 @@ static void test_invalid_character_and_malformed_number(void) {
     Error err;
 
     assert(!run_lexer_on_text("tests/_tmp_char.ml", "let x = @;\n", &tokens, &err));
-    assert(err.code == ERR_LEXICAL);
+    assert(err.category == ERR_LEXICAL);
     assert(err.line == 1);
     assert(err.column == 9);
 
     assert(!run_lexer_on_text("tests/_tmp_num.ml", "let x = 12.;\n", &tokens, &err));
-    assert(err.code == ERR_LEXICAL);
+    assert(err.category == ERR_LEXICAL);
     assert(err.line == 1);
 }
 
