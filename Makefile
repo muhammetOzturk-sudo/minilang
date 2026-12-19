@@ -18,7 +18,7 @@ CORE_SRCS := \
 	src/environment.c \
 	src/interpreter.c
 
-ALL_SRCS := $(CORE_SRCS)
+ALL_SRCS := src/main.c $(CORE_SRCS)
 ALL_OBJS := $(patsubst %.c,$(BUILD_DIR)/%.o,$(ALL_SRCS))
 
 TEST_LEXER_SRCS := tests/test_lexer.c $(CORE_SRCS)
