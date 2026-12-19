@@ -6,6 +6,7 @@ BUILD_DIR := build
 TARGET := $(BUILD_DIR)/minilang
 TEST_LEXER_BIN := $(BUILD_DIR)/test_lexer
 TEST_PARSER_BIN := $(BUILD_DIR)/test_parser
+TEST_INTERPRETER_BIN := $(BUILD_DIR)/test_interpreter
 
 CORE_SRCS := \
 	src/error.c \
@@ -13,10 +14,12 @@ CORE_SRCS := \
 	src/token.c \
 	src/lexer.c \
 	src/ast.c \
-	src/parser.c
+	src/parser.c \
+	src/environment.c \
+	src/interpreter.c
 
 ALL_SRCS := $(CORE_SRCS)
-ALL_OBJS := $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(ALL_SRCS))
+ALL_OBJS := $(patsubst %.c,$(BUILD_DIR)/%.o,$(ALL_SRCS))
 
 TEST_LEXER_SRCS := tests/test_lexer.c $(CORE_SRCS)
 TEST_LEXER_OBJS := $(patsubst %.c,$(BUILD_DIR)/%.o,$(TEST_LEXER_SRCS))
@@ -24,7 +27,10 @@ TEST_LEXER_OBJS := $(patsubst %.c,$(BUILD_DIR)/%.o,$(TEST_LEXER_SRCS))
 TEST_PARSER_SRCS := tests/test_parser.c $(CORE_SRCS)
 TEST_PARSER_OBJS := $(patsubst %.c,$(BUILD_DIR)/%.o,$(TEST_PARSER_SRCS))
 
-.PHONY: all test-lexer test-parser clean
+TEST_INTERPRETER_SRCS := tests/test_interpreter.c $(CORE_SRCS)
+TEST_INTERPRETER_OBJS := $(patsubst %.c,$(BUILD_DIR)/%.o,$(TEST_INTERPRETER_SRCS))
+
+.PHONY: all test-lexer test-parser test-interpreter test-all clean
 
 all: $(TARGET)
 
@@ -43,6 +49,11 @@ test-parser: $(TEST_PARSER_OBJS)
 	$(CC) $(CFLAGS) $^ -o $(TEST_PARSER_BIN) $(LDFLAGS)
 	./$(TEST_PARSER_BIN)
 
+test-interpreter: $(TEST_INTERPRETER_OBJS)
+	$(CC) $(CFLAGS) $^ -o $(TEST_INTERPRETER_BIN) $(LDFLAGS)
+	./$(TEST_INTERPRETER_BIN)
+
+test-all: test-lexer test-parser test-interpreter
+
 clean:
 	rm -rf $(BUILD_DIR)
-  
