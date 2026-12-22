@@ -30,7 +30,11 @@ TEST_PARSER_OBJS := $(patsubst %.c,$(BUILD_DIR)/%.o,$(TEST_PARSER_SRCS))
 TEST_INTERPRETER_SRCS := tests/test_interpreter.c $(CORE_SRCS)
 TEST_INTERPRETER_OBJS := $(patsubst %.c,$(BUILD_DIR)/%.o,$(TEST_INTERPRETER_SRCS))
 
-.PHONY: all test-lexer test-parser test-interpreter test-all clean
+BENCHMARK_BIN := $(BUILD_DIR)/benchmark
+BENCHMARK_SRCS := experiments/benchmark.c $(CORE_SRCS)
+BENCHMARK_OBJS := $(patsubst %.c,$(BUILD_DIR)/%.o,$(BENCHMARK_SRCS))
+
+.PHONY: all test-lexer test-parser test-interpreter test-all benchmark clean
 
 all: $(TARGET)
 
@@ -54,6 +58,9 @@ test-interpreter: $(TEST_INTERPRETER_OBJS)
 	./$(TEST_INTERPRETER_BIN)
 
 test-all: test-lexer test-parser test-interpreter
+
+benchmark: $(BENCHMARK_OBJS)
+	$(CC) $(CFLAGS) $^ -o $(BENCHMARK_BIN) $(LDFLAGS)
 
 clean:
 	rm -rf $(BUILD_DIR)
