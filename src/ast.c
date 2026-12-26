@@ -324,6 +324,20 @@ static const char *binary_op_str(BinaryOp op) {
     }
 }
 
+static void print_string_literal(const char *value) {
+    printf("StringLiteral(\"");
+    for (const char *c = value; *c != '\0'; c++) {
+        switch (*c) {
+            case '\n': printf("\\n"); break;
+            case '\t': printf("\\t"); break;
+            case '"':  printf("\\\""); break;
+            case '\\': printf("\\\\"); break;
+            default:   putchar(*c); break;
+        }
+    }
+    printf("\")\n");
+}
+
 static void print_expr(const Expr *expr, int indent) {
     if (!expr) {
         return;
@@ -368,7 +382,7 @@ static void print_stmt(const Stmt *stmt, int indent) {
                 PrintItem *item = &stmt->as.print_stmt.items[i];
                 if (item->type == PRINT_STRING) {
                     print_indent(indent + 1);
-                    printf("StringLiteral(\"%s\")\n", item->as.string_value);
+                    print_string_literal(item->as.string_value);
                 } else {
                     print_expr(item->as.expr, indent + 1);
                 }

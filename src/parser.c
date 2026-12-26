@@ -6,6 +6,7 @@ typedef struct {
     const TokenList *tokens;
     size_t current;
     int depth;
+    int operators;
     Error *err;
 } Parser;
 
@@ -83,6 +84,16 @@ static void exit_nesting(Parser *p) {
     if (p->depth > 0) {
         p->depth--;
     }
+}
+
+static bool count_operator(Parser *p, const Token *tok) {
+    p->operators++;
+    if (p->operators > PARSER_MAX_OPERATORS) {
+        error_set(p->err, ERR_RESOURCE_LIMIT, tok->line, tok->column,
+                  "maximum number of binary operators in a statement (%d) exceeded.", PARSER_MAX_OPERATORS);
+        return false;
+    }
+    return true;
 }
 
 static Expr *parse_expression(Parser *p);
@@ -164,6 +175,10 @@ static Expr *parse_factor(Parser *p) {
     }
     while (check(p, TOKEN_STAR) || check(p, TOKEN_SLASH)) {
         const Token *op_tok = advance(p);
+        if (!count_operator(p, op_tok)) {
+            ast_expr_free(expr);
+            return NULL;
+        }
         BinaryOp op = (op_tok->type == TOKEN_STAR) ? BIN_MUL : BIN_DIV;
         Expr *right = parse_unary(p);
         if (!right) {
@@ -189,6 +204,10 @@ static Expr *parse_term(Parser *p) {
     }
     while (check(p, TOKEN_PLUS) || check(p, TOKEN_MINUS)) {
         const Token *op_tok = advance(p);
+        if (!count_operator(p, op_tok)) {
+            ast_expr_free(expr);
+            return NULL;
+        }
         BinaryOp op = (op_tok->type == TOKEN_PLUS) ? BIN_ADD : BIN_SUB;
         Expr *right = parse_factor(p);
         if (!right) {
@@ -215,6 +234,10 @@ static Expr *parse_comparison(Parser *p) {
     while (check(p, TOKEN_LT) || check(p, TOKEN_LTE) ||
            check(p, TOKEN_GT) || check(p, TOKEN_GTE)) {
         const Token *op_tok = advance(p);
+        if (!count_operator(p, op_tok)) {
+            ast_expr_free(expr);
+            return NULL;
+        }
         BinaryOp op = BIN_LT;
         if (op_tok->type == TOKEN_LTE) {
             op = BIN_LTE;
@@ -247,6 +270,10 @@ static Expr *parse_equality(Parser *p) {
     }
     while (check(p, TOKEN_EQ) || check(p, TOKEN_NEQ)) {
         const Token *op_tok = advance(p);
+        if (!count_operator(p, op_tok)) {
+            ast_expr_free(expr);
+            return NULL;
+        }
         BinaryOp op = (op_tok->type == TOKEN_EQ) ? BIN_EQ : BIN_NEQ;
         Expr *right = parse_comparison(p);
         if (!right) {
@@ -272,6 +299,10 @@ static Expr *parse_logical_and(Parser *p) {
     }
     while (check(p, TOKEN_AND)) {
         const Token *op_tok = advance(p);
+        if (!count_operator(p, op_tok)) {
+            ast_expr_free(expr);
+            return NULL;
+        }
         Expr *right = parse_equality(p);
         if (!right) {
             ast_expr_free(expr);
@@ -296,6 +327,10 @@ static Expr *parse_logical_or(Parser *p) {
     }
     while (check(p, TOKEN_OR)) {
         const Token *op_tok = advance(p);
+        if (!count_operator(p, op_tok)) {
+            ast_expr_free(expr);
+            return NULL;
+        }
         Expr *right = parse_logical_and(p);
         if (!right) {
             ast_expr_free(expr);
@@ -603,6 +638,7 @@ static Stmt *parse_block(Parser *p) {
 }
 
 static Stmt *parse_statement(Parser *p) {
+    p->operators = 0;
     if (match(p, TOKEN_LET)) {
         return parse_declaration(p);
     }
@@ -643,6 +679,7 @@ bool parse_tokens(const TokenList *tokens, Program *program, Error *err) {
     p.tokens = tokens;
     p.current = 0;
     p.depth = 0;
+    p.operators = 0;
     p.err = err;
 
     while (!is_at_end(&p)) {
@@ -652,9 +689,9 @@ bool parse_tokens(const TokenList *tokens, Program *program, Error *err) {
             return false;
         }
         if (!ast_program_push(program, stmt)) {
+            error_set(err, ERR_RESOURCE_LIMIT, stmt->line, stmt->column, "memory allocation failed.");
             ast_stmt_free(stmt);
             ast_program_free(program);
-            error_set(err, ERR_RESOURCE_LIMIT, stmt->line, stmt->column, "memory allocation failed.");
             return false;
         }
     }
